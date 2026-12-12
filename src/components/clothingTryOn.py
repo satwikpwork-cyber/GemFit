@@ -39,14 +39,49 @@ class ClothingTryOn:
     """
 
     def __init__(self):
-        """Initialize the NecklaceTryOn class with a PoseDetector and configuration settings."""
+        """
+        Initialize the ClothingTryOn class with a PoseDetector and configuration settings.
+
+        The Stable Diffusion model is not loaded here: it is loaded on first use by
+        loadModel(), so the app can start (and the necklace try-on works) on machines
+        without a GPU or without access to the Hugging Face Hub.
+        """
         self.detector = PoseDetector()
         self.config = getConfig("config.ini")
-        modelId = self.config.get("CLOTHING TRY ON", "modelId")
-        device = self.config.get("CLOTHING TRY ON", "device")
-        self.pipeline = StableDiffusionInpaintPipeline.from_pretrained(
-            modelId, torch_dtype = torch.float16
-        ).to(device)
+        self.pipeline = None
+        self.loadError = None
+
+    def getDevice(self) -> str:
+        """Return the configured device, resolving 'auto' to cuda when available, else cpu."""
+        device = self.config.get("CLOTHING TRY ON", "device", fallback = "auto").strip().lower()
+        if device == "auto":
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+        return device
+
+    def loadModel(self) -> bool:
+        """
+        Load the Stable Diffusion inpainting model if it is not loaded yet.
+
+        Returns:
+            bool: True if the model is ready, False if it could not be loaded
+            (the reason is kept in self.loadError).
+        """
+        if self.pipeline is not None:
+            return True
+        try:
+            modelId = self.config.get("CLOTHING TRY ON", "modelId")
+            device = self.getDevice()
+            dtype = torch.float16 if device.startswith("cuda") else torch.float32
+            logger.info(f"loading {modelId} on {device}")
+            self.pipeline = StableDiffusionInpaintPipeline.from_pretrained(
+                modelId, torch_dtype = dtype
+            ).to(device)
+            self.loadError = None
+            return True
+        except Exception as e:
+            self.loadError = str(e)
+            logger.error(CustomException(e))
+            return False
 
     def getBinaryMask(self, image: Image.Image, jewellery: Image.Image) -> tuple[Image.Image]:
         """
@@ -220,7 +255,8 @@ class ClothingTryOn:
 
             logger.info("Image generation completed successfully.")
             gc.collect()
-            torch.cuda.empty_cache()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
             return (results[0], results[1], results[2])
 
         except Exception as e:

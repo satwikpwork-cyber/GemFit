@@ -10,7 +10,6 @@ GemFit is a cutting-edge AI-powered virtual try-on solution designed to transfor
 - **Diffusers**: Supports diffusion models for image generation and inpainting, including *stabilityai/stable-diffusion-2-inpainting* for creating realistic and interactive try-ons.
 - **OpenCV**: Provides essential computer vision capabilities for image analysis and processing, essential for real-time adjustments and tracking.
 - **Pillow**: Facilitates various image manipulation tasks, such as resizing and format conversion.
-- **Appwrite**: Backend server that ensures secure data storage and management for GemFit.
 - **CVZone**: Simplifies implementation of computer vision modules, like hand tracking, to enhance the try-on experience.
 - **Mediapipe**: Adds pre-trained machine learning models for facial and hand tracking, allowing for accurate jewelry placement and a personalized try-on experience.
 - **xFormers**: Optimizes memory usage for transformer-based models, enhancing model performance and efficiency for real-time applications.
@@ -75,28 +74,25 @@ apt-get update && apt-get upgrade -y
 
 ### Configuration
 
-For GPU support, edit the configuration file (`config.ini`) to set:
+`device` in `config.ini` defaults to `auto` (CUDA when available, else CPU). Set it to `cuda` or `cpu` to force one.
 
-```ini
-device = cuda
+## Example Images (Storage)
+
+Example models and necklaces are read from a local folder, `assets/` by default:
+
+```
+assets/
+├── models/          # photos of people, upright and facing the camera
+├── chokers/         # necklace PNGs with a transparent background
+├── shortNecklaces/
+└── longNecklaces/
 ```
 
-For CPU-only deployment:
+Add your own images to these folders. To use another folder, set `assetsDir` under `[STORAGE]` in `config.ini`, or the `GEMFIT_ASSETS_DIR` environment variable. No external storage service or API keys are needed.
 
-```ini
-device = cpu
-```
+## Running Without a GPU
 
-## Environment Variables
-
-To ensure GemFit functions properly with secure storage, I have configured the following environment variables for my personal storage bucket. These variables are essential for the application’s backend operations, and they are specific to my setup:
-
-- `APPWRITE_ENDPOINT`
-- `APPWRITE_PROJECT_ID`
-- `APPWRITE_API_KEY`
-- `APPWRITE_BUCKET_ID`
-
-Note that these configurations are tailored for my personal storage and may not work for other users.
+The Stable Diffusion inpainting model is loaded the first time you press **Enter**, not at startup. The necklace try-on works on CPU with no model download. Outfit generation needs access to the Hugging Face Hub to download `stabilityai/stable-diffusion-2-inpainting`, and is very slow without a GPU. With `device = auto` (the default) GemFit uses CUDA when it is available.
 
 ## Directory Structure
 
@@ -120,7 +116,7 @@ GemFit/
 │       ├── exceptions.py        # Custom exception handling for the application
 │       ├── functions.py         # General utility functions used across components
 │       └── logger.py            # Logging setup for debugging and tracking application events
-├── .env                         # Environment variables for sensitive information like API keys
+├── assets/                      # Example model photos and necklace images shown in the app
 ├── .gitignore                   # Specifies files and directories to ignore in version control
 ├── app.py                       # Main application entry point, starts the web server
 ├── config.ini                   # Configuration file for application settings (e.g., device, model settings)

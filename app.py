@@ -5,7 +5,7 @@ import gradio as gr
 # initializing the pipeline for clothing and necklace try-ons
 pipeline = Pipeline()
 
-# loading a set of images for examples
+# loading example images from the local assets folder (see [STORAGE] in config.ini)
 allImages = getImages(nImages = 100)
 
 # creating a Gradio interface using Blocks
@@ -17,20 +17,24 @@ with gr.Blocks(title = "GemFit") as interface:
         necklaceTryOn = gr.Image(label = "Necklace Try-On", type = "pil", interactive = False)
 
     # Row for model examples
-    with gr.Row():
-        gr.Examples(examples = allImages["models"], inputs = [inputImage], label = "Models")
+    if allImages["models"]:
+        with gr.Row():
+            gr.Examples(examples = allImages["models"], inputs = [inputImage], label = "Models")
 
     # Row for choker examples
-    with gr.Row():
-        gr.Examples(examples = allImages["chokers"], inputs = [selectedNecklace], label = "Chokers")
+    if allImages["chokers"]:
+        with gr.Row():
+            gr.Examples(examples = allImages["chokers"], inputs = [selectedNecklace], label = "Chokers")
 
     # Row for short necklace examples
-    with gr.Row():
-        gr.Examples(examples = allImages["shortNecklaces"], inputs = [selectedNecklace], label = "Short Necklaces")
+    if allImages["shortNecklaces"]:
+        with gr.Row():
+            gr.Examples(examples = allImages["shortNecklaces"], inputs = [selectedNecklace], label = "Short Necklaces")
 
     # Row for long necklace examples
-    with gr.Row():
-        gr.Examples(examples = allImages["longNecklaces"], inputs = [selectedNecklace], label = "Long Necklaces")
+    if allImages["longNecklaces"]:
+        with gr.Row():
+            gr.Examples(examples = allImages["longNecklaces"], inputs = [selectedNecklace], label = "Long Necklaces")
 
     # Row for output images
     with gr.Row():
