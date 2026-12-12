@@ -1,56 +1,41 @@
-from appwrite.services.storage import Storage
-from appwrite.client import Client
-from appwrite.query import Query
-from io import BytesIO
 from PIL import Image
 import configparser
 import os
 
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
+CATEGORIES = ("models", "chokers", "shortNecklaces", "longNecklaces")
 
-def getImages(nImages: int) -> dict[str, list[Image.Image]]:
+
+def getImages(nImages: int, assetsDir: str = None) -> dict[str, list[str]]:
     """
-    Retrieves images from the configured Appwrite S3 bucket.
+    Collects example images from the local assets folder.
+
+    The folder holds one sub-folder per category: models, chokers,
+    shortNecklaces and longNecklaces. Necklace images should be PNGs with a
+    transparent background. The folder defaults to [STORAGE] assetsDir in
+    config.ini and can be overridden with the GEMFIT_ASSETS_DIR environment
+    variable.
 
     Args:
-        nImages (int): The maximum number of images to retrieve from the bucket.
+        nImages (int): The maximum number of images to return per category.
+        assetsDir (str, optional): Path of the assets folder.
 
     Returns:
-        dict[str, list[Image.Image]]: A dictionary where each key is a category (str) and each value is a list of PIL images (list[Image.Image]) belonging to that category.
+        dict[str, list[str]]: For each category, a sorted list of image file paths.
     """
-    # configuring the appwrite client
-    client = Client()
-    (client
-    .set_endpoint(os.environ["APPWRITE_ENDPOINT"]) 
-    .set_project(os.environ["APPWRITE_PROJECT_ID"]) 
-    .set_key(os.environ["APPWRITE_API_KEY"]) 
-    .set_self_signed()
-    .set_session("")
-    )
+    if assetsDir is None:
+        assetsDir = os.environ.get(
+            "GEMFIT_ASSETS_DIR",
+            getConfig("config.ini").get("STORAGE", "assetsDir", fallback = "assets"),
+        )
 
-    # retrieving names of all files from the storage bucket
-    storage = Storage(client)
-    allFiles = storage.list_files(bucket_id = os.environ["APPWRITE_BUCKET_ID"], queries = [Query.limit(nImages)])
-    allFiles = [file["$id"] for file in allFiles["files"]]
-    extractedData = {
-        "chokers": [x for x in allFiles if x.startswith("CH")],
-        "shortNecklaces": [x for x in allFiles if x.startswith("SN")],
-        "longNecklaces": [x for x in allFiles if x.startswith("LN")],
-        "models": [x for x in allFiles if x.startswith("MD")]
-    }
-    
-    # getting PIL images out of the files
-    extractedData = {
-        x: [
-            Image.open(
-                BytesIO(
-                    storage.get_file_view(
-                        bucket_id = os.environ["APPWRITE_BUCKET_ID"],
-                        file_id = y
-                    )
-                )
-            ) for y in extractedData[x]
-        ] for x in extractedData
-    }
+    extractedData = {}
+    for category in CATEGORIES:
+        folder = os.path.join(assetsDir, category)
+        files = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+        extractedData[category] = [
+            os.path.join(folder, f) for f in files if f.lower().endswith(IMAGE_EXTENSIONS)
+        ][:nImages]
 
     return extractedData
 
