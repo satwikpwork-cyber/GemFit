@@ -1,6 +1,7 @@
 cvzone==1.6.1
 diffusers==0.30.3
 gradio==5.1.0
+fastapi==0.115.6
 pydantic==2.10.6
 mediapipe==0.10.15
 numpy==1.26.4
